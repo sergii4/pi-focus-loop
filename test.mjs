@@ -66,3 +66,22 @@ test("gate notify resets on new run", () => {
   }
   assert.equal(sends, 1);
 });
+test("gate 1/4 at start after same intent — startedAt resets", () => {
+  // simulate state: intent set, 300s elapsed, then same intent again
+  let intent = "same";
+  let startedAt = 0;
+  let gateNotified = true;
+  function setIntent(v, now) {
+    const isNew = v !== intent;
+    intent = v;
+    startedAt = now;
+    if (isNew) gateNotified = false;
+  }
+  // 300s later, same intent again — startedAt should reset, gate 1/4
+  setIntent("same", 300_000);
+  const r = gateInfo(startedAt, 301_000);
+  assert.equal(r.gate, 1);
+  // new intent should reset gateNotified
+  setIntent("new", 400_000);
+  assert.equal(gateNotified, false);
+});
