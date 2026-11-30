@@ -6,10 +6,12 @@ const GATE_MS = 90_000;
 const MAX_GATES = 4;
 
 export function registerGate(pi: ExtensionAPI) {
+  let gateNotified = false;
   pi.on("before_agent_start", async (event, ctx) => {
     try {
       const p = (event as { prompt?: string }).prompt;
       if (p) {
+        gateNotified = false;
         setIntent(p);
         render(ctx);
         setTimer(
@@ -18,7 +20,8 @@ export function registerGate(pi: ExtensionAPI) {
               if (!intent) return;
               const elapsed = Date.now() - startedAt;
               const gate = Math.floor(elapsed / GATE_MS);
-              if (gate >= MAX_GATES) {
+              if (gate >= MAX_GATES && !gateNotified) {
+                gateNotified = true;
                 pi.sendMessage(
                   { customType: "focus-loop-gate", content: `Gate ${MAX_GATES} reached. Pause and summarize diff + tests for verify.`, display: false },
                   { deliverAs: "steer", triggerTurn: false },
