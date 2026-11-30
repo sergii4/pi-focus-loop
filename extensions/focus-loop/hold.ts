@@ -9,7 +9,7 @@ export function widget(now = Date.now()): string[] {
   const elapsed = now - startedAt;
   const gate = getGate(now);
   const remain = GATE_MS - (elapsed % GATE_MS);
-  return [`intent: ${line}`, `gate ${gate + 1}/${MAX_GATES} in ${Math.ceil(remain / 1000)}s`, `● working — s <text> steer | x abort`];
+  return [`intent: ${line}`, `gate ${gate + 1}/${MAX_GATES} in ${Math.ceil(remain / 1000)}s`, `s <text> steer | x abort`];
 }
 export function render(ctx: { ui: { setWidget: (k: string, v: string[]) => void } }) {
   try {
