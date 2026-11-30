@@ -5,10 +5,11 @@ export let gateNotified = false;
 export let timer: ReturnType<typeof setInterval> | undefined;
 
 export function setIntent(v: string) {
+  const isNew = v !== intent;
   intent = v;
   startedAt = Date.now();
   gate = 0;
-  gateNotified = false;
+  if (isNew) gateNotified = false;
 }
 export function setGateNotified(v: boolean) {
   gateNotified = v;
