@@ -1,5 +1,5 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { clearState, gateNotified, intent, setGateNotified, setIntent, setTimer, startedAt } from "./state.js";
+import { clearState, gateNotified, getGate, intent, setGateNotified, setIntent, setTimer, startedAt } from "./state.js";
 import { clearWidget, render } from "./hold.js";
 
 const GATE_MS = 90_000;
@@ -20,8 +20,7 @@ export function registerGate(pi: ExtensionAPI) {
           setInterval(() => {
             try {
               if (!intent) return;
-              const elapsed = Date.now() - startedAt;
-              const gate = Math.floor(elapsed / GATE_MS);
+              const gate = getGate();
               if (gate >= MAX_GATES && !gateNotified) {
                 setGateNotified(true);
                 pi.sendMessage(

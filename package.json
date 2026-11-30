@@ -5,7 +5,8 @@
   "keywords": ["pi-package"],
   "license": "MIT",
   "scripts": {
-    "test": "node --test test.mjs"
+    "test": "node --test test.mjs",
+    "lint": "npx @biomejs/biome check ."
   },
   "pi": {
     "extensions": ["./extensions/focus-loop/index.ts"]
