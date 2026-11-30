@@ -38,8 +38,6 @@ test("gate caps at 4 after 360s", () => {
   const r = gateInfo(0, 400_000);
   assert.equal(r.gate, 4);
 });
-
-// New: gate notify once — simulate old bug (flood) vs fix (once)
 test("gate notify sends once, not every second", () => {
   let sends = 0;
   let notified = false;
@@ -50,13 +48,11 @@ test("gate notify sends once, not every second", () => {
       sends += 1;
     }
   }
-  // simulate 10 ticks after gate 4 (360s..369s)
   for (let i = 0; i < 10; i++) tick(360_000 + i * 1000);
   assert.equal(sends, 1);
 });
 test("gate notify resets on new run", () => {
   let notified = true;
-  // new run resets flag
   notified = false;
   let sends = 0;
   const gate = Math.floor(360_000 / GATE_MS);
@@ -67,7 +63,6 @@ test("gate notify resets on new run", () => {
   assert.equal(sends, 1);
 });
 test("gate 1/4 at start after same intent — startedAt resets", () => {
-  // simulate state: intent set, 300s elapsed, then same intent again
   let intent = "same";
   let startedAt = 0;
   let gateNotified = true;
@@ -77,11 +72,9 @@ test("gate 1/4 at start after same intent — startedAt resets", () => {
     startedAt = now;
     if (isNew) gateNotified = false;
   }
-  // 300s later, same intent again — startedAt should reset, gate 1/4
   setIntent("same", 300_000);
   const r = gateInfo(startedAt, 301_000);
   assert.equal(r.gate, 1);
-  // new intent should reset gateNotified
   setIntent("new", 400_000);
   assert.equal(gateNotified, false);
 });
@@ -92,12 +85,46 @@ test("widget shows s <text> and gate 1/4", () => {
     const elapsed = now - startedAt;
     const gate = Math.min(3, Math.floor(elapsed / 90_000));
     const remain = 90_000 - (elapsed % 90_000);
-    return [`intent: ${line}`, `gate ${gate + 1}/4 in ${Math.ceil(remain / 1000)}s`, `● working — s <text> steer | x abort`];
+    return [`intent: ${line}`, `gate ${gate + 1}/4 in ${Math.ceil(remain / 1000)}s`, `s <text> steer | x abort`];
   }
   const w = widget("same", 0, 10_000);
   assert.equal(w[0], "intent: same");
   assert.equal(w[1], "gate 1/4 in 80s");
-  assert.equal(w[2], "● working — s <text> steer | x abort");
+  assert.equal(w[2], "s <text> steer | x abort");
   const w2 = widget("same", 0, 90_000);
   assert.equal(w2[1], "gate 2/4 in 90s");
+});
+test("s works anytime — idle still transform", () => {
+  function handleInput(text, streamingBehavior) {
+    if (!text.trim()) return null;
+    const t = text.trim();
+    if (t.startsWith("s ") && t.length > 2) {
+      const c = t.slice(2).trim();
+      if (!c) return { action: "handled" };
+      return { action: "transform", text: `<human-steer>${c}</human-steer>` };
+    }
+    return null;
+  }
+  const r1 = handleInput("s where we are", undefined);
+  assert.equal(r1.action, "transform");
+  assert.equal(r1.text, "<human-steer>where we are</human-steer>");
+  const r2 = handleInput("s fix", "steer");
+  assert.equal(r2.action, "transform");
+});
+test("gate does not send when intent empty", () => {
+  let sends = 0;
+  let intent = "";
+  let gateNotified = false;
+  function tick(gate) {
+    if (!intent) return;
+    if (gate >= 4 && !gateNotified) {
+      gateNotified = true;
+      sends++;
+    }
+  }
+  tick(4);
+  assert.equal(sends, 0);
+  intent = "some";
+  tick(4);
+  assert.equal(sends, 1);
 });
