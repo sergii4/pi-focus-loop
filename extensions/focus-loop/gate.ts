@@ -16,7 +16,6 @@ export function registerGate(pi: ExtensionAPI) {
       if (p) {
         setIntent(p);
         render(ctx);
-        ctx.ui.setStatus("focus-loop", `gate 1/4 — s <text> | x`);
         setTimer(
           setInterval(() => {
             try {
@@ -30,7 +29,6 @@ export function registerGate(pi: ExtensionAPI) {
                 );
               }
               render(ctx);
-              ctx.ui.setStatus("focus-loop", `gate ${getGate() + 1}/4 — s <text> | x`);
             } catch {}
           }, 1000),
         );
@@ -42,10 +40,10 @@ export function registerGate(pi: ExtensionAPI) {
     }
   });
 
-  pi.on("agent_settled", async (_e, ctx) => { clear(ctx); try{ ctx.ui.setStatus("focus-loop", ""); }catch{} });
-  pi.on("session_shutdown", async (_e, ctx) => { clear(ctx); try{ ctx.ui.setStatus("focus-loop", ""); }catch{} });
-  pi.on("session_before_switch" as never, async (_e: never, ctx: never) => { clear(ctx as never); try{ (ctx as never).ui.setStatus("focus-loop", ""); }catch{} });
-  pi.on("session_before_fork" as never, async (_e: never, ctx: never) => { clear(ctx as never); try{ (ctx as never).ui.setStatus("focus-loop", ""); }catch{} });
+  pi.on("agent_settled", async (_e, ctx) => clear(ctx));
+  pi.on("session_shutdown", async (_e, ctx) => clear(ctx));
+  pi.on("session_before_switch" as never, async (_e: never, ctx: never) => clear(ctx as never));
+  pi.on("session_before_fork" as never, async (_e: never, ctx: never) => clear(ctx as never));
   // abort via steer x also clears gate to avoid late notify
   pi.on("tool_call" as never, async () => {}); // keep extension alive for ctx.abort path
 }
