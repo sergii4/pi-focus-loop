@@ -5,7 +5,7 @@
   "keywords": ["pi-package"],
   "license": "MIT",
   "scripts": {
-    "test": "node --test test.mjs",
+    "test": "node --test test.mjs pi-widget.test.mjs",
     "lint": "npx @biomejs/biome check ."
   },
   "pi": {
