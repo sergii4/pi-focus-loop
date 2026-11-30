@@ -1,6 +1,6 @@
 export let intent = "";
 export let startedAt = 0;
-export let gate = 0;
+export let gate = 0; // kept for compat, not used for display — display computes from elapsed
 export let timer: ReturnType<typeof setInterval> | undefined;
 
 export function setIntent(v: string) {
@@ -10,6 +10,9 @@ export function setIntent(v: string) {
 }
 export function bumpGate() {
   gate += 1;
+}
+export function getGate(now = Date.now()): number {
+  return Math.min(3, Math.floor((now - startedAt) / 90_000));
 }
 export function setTimer(t: ReturnType<typeof setInterval> | undefined) {
   if (timer) clearInterval(timer);

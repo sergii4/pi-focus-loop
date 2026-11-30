@@ -1,5 +1,5 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { bumpGate, clearState, gate, intent, setIntent, setTimer, startedAt } from "./state.js";
+import { clearState, intent, setIntent, setTimer, startedAt } from "./state.js";
 import { clearWidget, render } from "./hold.js";
 
 const GATE_MS = 90_000;
@@ -17,14 +17,12 @@ export function registerGate(pi: ExtensionAPI) {
             try {
               if (!intent) return;
               const elapsed = Date.now() - startedAt;
-              if (elapsed >= GATE_MS * (gate + 1)) {
-                bumpGate();
-                if (gate >= MAX_GATES) {
-                  pi.sendMessage(
-                    { customType: "focus-loop-gate", content: `Gate ${MAX_GATES} reached. Pause and summarize diff + tests for verify.`, display: false },
-                    { deliverAs: "steer", triggerTurn: false },
-                  );
-                }
+              const gate = Math.floor(elapsed / GATE_MS);
+              if (gate >= MAX_GATES) {
+                pi.sendMessage(
+                  { customType: "focus-loop-gate", content: `Gate ${MAX_GATES} reached. Pause and summarize diff + tests for verify.`, display: false },
+                  { deliverAs: "steer", triggerTurn: false },
+                );
               }
               render(ctx);
             } catch {}
