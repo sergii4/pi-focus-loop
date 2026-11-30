@@ -1,12 +1,17 @@
 export let intent = "";
 export let startedAt = 0;
 export let gate = 0; // kept for compat, not used for display — display computes from elapsed
+export let gateNotified = false;
 export let timer: ReturnType<typeof setInterval> | undefined;
 
 export function setIntent(v: string) {
   intent = v;
   startedAt = Date.now();
   gate = 0;
+  gateNotified = false;
+}
+export function setGateNotified(v: boolean) {
+  gateNotified = v;
 }
 export function bumpGate() {
   gate += 1;
@@ -23,5 +28,6 @@ export function clearState() {
   timer = undefined;
   intent = "";
   gate = 0;
+  gateNotified = true; // prevent late gate after abort/switch
   startedAt = 0;
 }

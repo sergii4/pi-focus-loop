@@ -1,4 +1,5 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { clearState } from "./state.js";
 
 export function registerSteer(pi: ExtensionAPI) {
   pi.registerCommand("steer", {
@@ -17,6 +18,7 @@ export function registerSteer(pi: ExtensionAPI) {
     handler: async (args, ctx) => {
       if (ctx.isIdle()) return ctx.ui.notify("No agent running", "warning");
       const r = String(args ?? "").trim() || "human aborted";
+      clearState();
       ctx.abort();
       pi.sendMessage({ customType: "human-abort", content: r, display: true }, { deliverAs: "steer", triggerTurn: false });
       ctx.ui.notify("Aborted", "info");
@@ -37,6 +39,7 @@ export function registerSteer(pi: ExtensionAPI) {
       }
       if (t === "x" || t.startsWith("x ")) {
         const r = t === "x" ? "human aborted" : t.slice(2).trim() || "human aborted";
+        clearState();
         ctx.abort();
         ctx.ui.notify(`Aborted: ${r}`, "info");
         // Handled = do not send x to model; abort is enough
