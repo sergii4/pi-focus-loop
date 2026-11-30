@@ -3,34 +3,32 @@ import { test } from "node:test";
 import { clearWidget, widget } from "./extensions/focus-loop/hold.ts";
 import {
   clearState,
-  setGateNotified,
+  setCheckpointRequested,
   setIntent,
 } from "./extensions/focus-loop/state.js";
 
-test("widget uses real state at gate boundaries", () => {
+test("widget shows the remaining checkpoint time", () => {
   clearState();
   setIntent("finish the fix");
   const start = Date.now();
 
   assert.deepEqual(widget(start), [
     "intent: finish the fix",
-    "gate 1/4 in 90s",
-    "s <text> steer | x abort",
+    "checkpoint in 05:00",
   ]);
-  assert.equal(widget(start + 89_000)[1], "gate 1/4 in 1s");
-  assert.equal(widget(start + 90_000)[1], "gate 2/4 in 90s");
-  assert.equal(widget(start + 270_000)[1], "gate 4/4 in 90s");
+  assert.equal(widget(start + 60_000)[1], "checkpoint in 04:00");
+  assert.equal(widget(start + 299_000)[1], "checkpoint in 00:01");
   clearState();
 });
 
-test("widget shows a terminal state after the pause request", () => {
+test("widget shows a terminal state after the checkpoint request", () => {
   clearState();
   setIntent("finish the fix");
   const start = Date.now();
-  setGateNotified(true);
+  setCheckpointRequested(true);
 
-  assert.equal(widget(start + 270_000)[1], "gate 4/4: pause requested");
-  assert.equal(widget(start + 450_000)[1], "gate 4/4: pause requested");
+  assert.equal(widget(start + 300_000)[1], "checkpoint requested");
+  assert.equal(widget(start + 600_000)[1], "checkpoint requested");
   clearState();
 });
 

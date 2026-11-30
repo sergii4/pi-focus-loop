@@ -4,13 +4,15 @@ Small extension for Pi. It protects your focus in the ask-wait-verify loop.
 
 ## Why
 
-Long waits drain attention. This extension shows the current intent and gate timer. You stay in context.
+Long waits drain attention. This extension shows the current intent and one checkpoint timer. You stay in context without a second set of agent controls.
 
 ## What
 
-- Gate: checkpoint every 90 seconds. At gate 4, Pi asks the agent to pause and summarize the diff and tests.
-- Hold: the widget shows intent and elapsed gates. No extra status indicator.
-- Steer: correct or abort the agent while it runs.
+- Hold: the widget shows the current intent and time remaining.
+- Checkpoint: after 5 minutes, Pi asks the agent to stop after the current tool call and report the diff, test and lint results, remaining work, and risks.
+- Native controls: type normally to steer and use Escape to abort. The extension adds no commands or input shortcuts.
+
+The checkpoint is a soft request. It does not interrupt a running tool or force an abort.
 
 ## Install
 
@@ -26,23 +28,23 @@ Use a local checkout:
 pi install /path/to/pi-focus-loop
 ```
 
-## Use
+## Widget
 
-While the agent runs:
-
-- Type `s <text>` to steer. Example: `s use single query`.
-- Type `x` to abort. Example: `x wrong track`.
-- Slash forms also work: `/steer <text>` and `/abort-loop`.
-
-The widget shows:
+Before the checkpoint:
 
 ```text
 intent: <your prompt>
-gate 1/4 in 90s
-s <text> steer | x abort
+checkpoint in 04:32
 ```
 
-After the gate-4 request, the timer shows `gate 4/4: pause requested`.
+After the checkpoint:
+
+```text
+intent: <your prompt>
+checkpoint requested
+```
+
+The timer stops after the request. A new agent run starts a fresh 5-minute budget.
 
 ## Try the extension
 
