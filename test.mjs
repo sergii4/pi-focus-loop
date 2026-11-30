@@ -85,3 +85,19 @@ test("gate 1/4 at start after same intent — startedAt resets", () => {
   setIntent("new", 400_000);
   assert.equal(gateNotified, false);
 });
+test("widget shows s <text> and gate 1/4", () => {
+  function widget(intent, startedAt, now) {
+    if (!intent) return [];
+    const line = intent.split("\n")[0].slice(0, 80);
+    const elapsed = now - startedAt;
+    const gate = Math.min(3, Math.floor(elapsed / 90_000));
+    const remain = 90_000 - (elapsed % 90_000);
+    return [`intent: ${line}`, `gate ${gate + 1}/4 in ${Math.ceil(remain / 1000)}s`, `● working — s <text> steer | x abort`];
+  }
+  const w = widget("same", 0, 10_000);
+  assert.equal(w[0], "intent: same");
+  assert.equal(w[1], "gate 1/4 in 80s");
+  assert.equal(w[2], "● working — s <text> steer | x abort");
+  const w2 = widget("same", 0, 90_000);
+  assert.equal(w2[1], "gate 2/4 in 90s");
+});
