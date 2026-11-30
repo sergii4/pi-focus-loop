@@ -4,57 +4,63 @@ Small extension for Pi. It protects your focus in the ask-wait-verify loop.
 
 ## Why
 
-Long wait drains attention. This extension shows only intent and gate timer. You stay in context.
+Long waits drain attention. This extension shows the current intent and gate timer. You stay in context.
 
 ## What
 
-- Gate: checkpoint every 90 s. Auto-pause at gate 4.
-- Hold: widget shows intent and time. No noise.
-- Steer: you can correct while agent runs.
+- Gate: checkpoint every 90 seconds. At gate 4, Pi asks the agent to pause and summarize the diff and tests.
+- Hold: the widget shows intent and elapsed gates. No extra status indicator.
+- Steer: correct or abort the agent while it runs.
 
 ## Install
 
-Use git:
+Use the git package:
 
-```
-pi install git:github.com/<you>/pi-focus-loop@v0.1.0
-```
-
-Use npm:
-
-```
-pi install npm:@sergii4/pi-focus-loop@0.1.0
+```bash
+pi install git:github.com/sergii4/pi-focus-loop@v0.1.9
 ```
 
-Use local path:
+Use a local checkout:
 
-```
-pi install ./focus-loop-package
+```bash
+pi install /path/to/pi-focus-loop
 ```
 
 ## Use
 
-While agent runs:
+While the agent runs:
 
 - Type `s <text>` to steer. Example: `s use single query`.
 - Type `x` to abort. Example: `x wrong track`.
 - Slash forms also work: `/steer <text>` and `/abort-loop`.
 
-Widget shows:
+The widget shows:
 
-```
+```text
 intent: <your prompt>
 gate 1/4 in 90s
-● working — s <text> steer | x abort
+s <text> steer | x abort
 ```
 
-## Test
+After the gate-4 request, the timer shows `gate 4/4: pause requested`.
 
-```
+## Try the extension
+
+```bash
 pi -e ./extensions/focus-loop/index.ts
 ```
 
-Then use `/reload` to reload.
+Use `/reload` after a source change.
+
+## Development
+
+```bash
+npm ci
+npm test
+npm run lint
+```
+
+The tests execute the real extension modules with a fake clock and a mock Pi API.
 
 ## License
 

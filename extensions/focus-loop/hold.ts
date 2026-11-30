@@ -1,4 +1,6 @@
-import { getGate, intent, startedAt } from "./state.js";
+import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
+import { gateNotified, getGate, intent, startedAt } from "./state.js";
+
 const KEY = "focus-loop";
 const GATE_MS = 90_000;
 const MAX_GATES = 4;
@@ -9,15 +11,16 @@ export function widget(now = Date.now()): string[] {
   const elapsed = now - startedAt;
   const gate = getGate(now);
   const remain = GATE_MS - (elapsed % GATE_MS);
-  return [`intent: ${line}`, `gate ${gate + 1}/${MAX_GATES} in ${Math.ceil(remain / 1000)}s`, `s <text> steer | x abort`];
+  const gateLine = gateNotified
+    ? `gate ${MAX_GATES}/${MAX_GATES}: pause requested`
+    : `gate ${gate + 1}/${MAX_GATES} in ${Math.ceil(remain / 1000)}s`;
+  return [`intent: ${line}`, gateLine, `s <text> steer | x abort`];
 }
-export function render(ctx: { ui: { setWidget: (k: string, v: string[]) => void } }) {
-  try {
-    ctx.ui.setWidget(KEY, widget());
-  } catch {}
+
+export function render(ctx: ExtensionContext) {
+  ctx.ui.setWidget(KEY, widget());
 }
-export function clearWidget(ctx: { ui: { setWidget: (k: string, v: string[]) => void } }) {
-  try {
-    ctx.ui.setWidget(KEY, []);
-  } catch {}
+
+export function clearWidget(ctx: ExtensionContext) {
+  ctx.ui.setWidget(KEY, undefined);
 }

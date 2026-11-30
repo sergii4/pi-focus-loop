@@ -15,13 +15,16 @@ export function setGateNotified(v: boolean) {
 export function getGate(now = Date.now()): number {
   return Math.min(3, Math.floor((now - startedAt) / 90_000));
 }
-export function setTimer(t: ReturnType<typeof setInterval> | undefined) {
+export function stopTimer() {
   if (timer) clearInterval(timer);
+  timer = undefined;
+}
+export function setTimer(t: ReturnType<typeof setInterval> | undefined) {
+  stopTimer();
   timer = t;
 }
 export function clearState() {
-  if (timer) clearInterval(timer);
-  timer = undefined;
+  stopTimer();
   intent = "";
   gateNotified = true;
   startedAt = 0;

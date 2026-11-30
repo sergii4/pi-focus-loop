@@ -1,14 +1,29 @@
 {
   "name": "@sergii4/pi-focus-loop",
-  "version": "0.1.0",
-  "description": "Gate / Hold / Steer — 90s fail gate, focus hold, and mid-stream steer for Pi",
-  "keywords": ["pi-package"],
+  "version": "0.1.9",
+  "description": "90-second checkpoints, focus hold, and mid-stream steering for Pi",
+  "keywords": [
+    "pi-package"
+  ],
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sergii4/pi-focus-loop.git"
+  },
+  "files": [
+    "extensions"
+  ],
   "scripts": {
-    "test": "node --test test.mjs pi-widget.test.mjs",
-    "lint": "npx @biomejs/biome check ."
+    "test": "node --import tsx --test test.mjs pi-widget.test.mjs",
+    "lint": "biome check ."
   },
   "pi": {
-    "extensions": ["./extensions/focus-loop/index.ts"]
+    "extensions": [
+      "./extensions/focus-loop/index.ts"
+    ]
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.9",
+    "tsx": "^4.23.15"
   }
 }
