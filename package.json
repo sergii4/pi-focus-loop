@@ -1,0 +1,10 @@
+{
+  "name": "@sergii4/pi-focus-loop",
+  "version": "0.1.0",
+  "description": "Gate / Hold / Steer — 90s fail gate, focus hold, and mid-stream steer for Pi",
+  "keywords": ["pi-package"],
+  "license": "MIT",
+  "pi": {
+    "extensions": ["./extensions/focus-loop/index.ts"]
+  }
+}
