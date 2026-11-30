@@ -4,6 +4,9 @@
   "description": "Gate / Hold / Steer — 90s fail gate, focus hold, and mid-stream steer for Pi",
   "keywords": ["pi-package"],
   "license": "MIT",
+  "scripts": {
+    "test": "node --test test.mjs"
+  },
   "pi": {
     "extensions": ["./extensions/focus-loop/index.ts"]
   }
