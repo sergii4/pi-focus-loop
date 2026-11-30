@@ -28,9 +28,8 @@ export function registerSteer(pi: ExtensionAPI) {
   pi.on("input", async (event, ctx) => {
     try {
       const t = event.text.trim();
-      // Only handle s/x as hotkeys when Pi already considers input as steering (agent is streaming)
-      // event.streamingBehavior is "steer" | "followUp" while running, undefined when idle.
-      if (!event.streamingBehavior) return;
+      // s works anytime — Pi decides steer vs followUp via streamingBehavior
+      if (!t) return;
       if (t.startsWith("s ") && t.length > 2) {
         const c = t.slice(2).trim();
         if (!c) return { action: "handled" as const };
