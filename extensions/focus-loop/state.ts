@@ -8,11 +8,10 @@ export let gateMs = DEFAULT_GATE_MS;
 export let timer: ReturnType<typeof setInterval> | undefined;
 
 export function setIntent(prompt: string, intervalMs = DEFAULT_GATE_MS) {
-  const isNew = prompt !== intent;
   intent = prompt;
   startedAt = Date.now();
   gateMs = intervalMs;
-  if (isNew) lastGate = 0;
+  lastGate = 0;
 }
 
 export function setLastGate(value: number) {
