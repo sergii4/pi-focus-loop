@@ -83,7 +83,8 @@ test("gate 4 contains extension-collected evidence", async (t) => {
   t.after(() => clearState());
   clearState();
   const execMock = async (_cmd, args) => {
-    if (args.includes("--stat")) return { stdout: " src/foo.ts | 10 ++", code: 0 };
+    if (args.includes("--stat"))
+      return { stdout: " src/foo.ts | 10 ++", code: 0 };
     if (args.includes("--short")) return { stdout: "?? new.ts", code: 0 };
     return { stdout: "", code: 0 };
   };

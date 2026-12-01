@@ -9,20 +9,17 @@ import {
 
 const KEY = "focus-loop";
 
-function formatRemaining(milliseconds: number): string {
-  const totalSeconds = Math.ceil(milliseconds / 1000);
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
-}
-
 export function widget(now = Date.now()): string[] {
   if (!intent) return [];
   const line = intent.split("\n")[0].slice(0, 80) || "(no intent)";
+  const mmss = (() => {
+    const s = Math.ceil(getRemainingMs(now) / 1000);
+    return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+  })();
   const gateLine =
     lastGate >= MAX_GATES
       ? `gate ${MAX_GATES}/${MAX_GATES}: verification requested`
-      : `gate ${Math.max(1, getGate(now))}/${MAX_GATES} in ${formatRemaining(getRemainingMs(now))}`;
+      : `gate ${Math.max(1, getGate(now))}/${MAX_GATES} in ${mmss}`;
   return [`intent: ${line}`, gateLine];
 }
 
