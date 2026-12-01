@@ -22,7 +22,7 @@ export function widget(now = Date.now()): string[] {
   const gateLine =
     lastGate >= MAX_GATES
       ? `gate ${MAX_GATES}/${MAX_GATES}: verification requested`
-      : `gate ${getGate(now) + 1}/${MAX_GATES} in ${formatRemaining(getRemainingMs(now))}`;
+      : `gate ${Math.max(1, getGate(now))}/${MAX_GATES} in ${formatRemaining(getRemainingMs(now))}`;
   return [`intent: ${line}`, gateLine];
 }
 

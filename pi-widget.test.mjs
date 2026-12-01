@@ -17,7 +17,7 @@ test("widget shows the default 90-second gate cadence", () => {
     "gate 1/4 in 01:30",
   ]);
   assert.equal(widget(start + 89_000)[1], "gate 1/4 in 00:01");
-  assert.equal(widget(start + 90_000)[1], "gate 2/4 in 01:30");
+  assert.equal(widget(start + 90_000)[1], "gate 1/4 in 01:30");
   clearState();
 });
 
