@@ -1,7 +1,7 @@
 {
   "name": "@sergii4/pi-focus-loop",
   "version": "0.1.9",
-  "description": "Persistent intent and a 5-minute verification checkpoint for Pi",
+  "description": "Persistent intent and a configurable verification checkpoint for Pi",
   "keywords": [
     "pi-package"
   ],

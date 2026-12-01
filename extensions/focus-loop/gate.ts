@@ -6,6 +6,7 @@ import { clearWidget, render } from "./hold.js";
 import {
   checkpointRequested,
   clearState,
+  DEFAULT_CHECKPOINT_MS,
   getRemainingMs,
   intent,
   setCheckpointRequested,
@@ -14,12 +15,25 @@ import {
   stopTimer,
 } from "./state.js";
 
+function getCheckpointMs(pi: ExtensionAPI): number {
+  const seconds = Number(pi.getFlag("focus-checkpoint-seconds"));
+  return Number.isFinite(seconds) && seconds > 0
+    ? seconds * 1000
+    : DEFAULT_CHECKPOINT_MS;
+}
+
 const CHECKPOINT_MESSAGE = `Time budget reached. After the current tool call, stop and report:
 - diff stat
 - tests and lint run, with their results
 - remaining work and risks`;
 
 export function registerGate(pi: ExtensionAPI) {
+  pi.registerFlag("focus-checkpoint-seconds", {
+    type: "string",
+    default: "90",
+    description: "Seconds before the focus checkpoint (default: 90)",
+  });
+
   const clear = (ctx: ExtensionContext) => {
     clearState();
     clearWidget(ctx);
@@ -30,7 +44,7 @@ export function registerGate(pi: ExtensionAPI) {
       event.messageType === "user" ? event.prompt : event.message.content;
     if (!prompt) return;
 
-    setIntent(prompt);
+    setIntent(prompt, getCheckpointMs(pi));
     render(ctx);
     setTimer(
       setInterval(() => {

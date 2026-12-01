@@ -1,14 +1,16 @@
-export const CHECKPOINT_MS = 300_000;
+export const DEFAULT_CHECKPOINT_MS = 90_000;
 
 export let intent = "";
 export let startedAt = 0;
 export let checkpointRequested = false;
+export let checkpointMs = DEFAULT_CHECKPOINT_MS;
 export let timer: ReturnType<typeof setInterval> | undefined;
 
-export function setIntent(prompt: string) {
+export function setIntent(prompt: string, budgetMs = DEFAULT_CHECKPOINT_MS) {
   const isNew = prompt !== intent;
   intent = prompt;
   startedAt = Date.now();
+  checkpointMs = budgetMs;
   if (isNew) checkpointRequested = false;
 }
 
@@ -17,7 +19,7 @@ export function setCheckpointRequested(value: boolean) {
 }
 
 export function getRemainingMs(now = Date.now()): number {
-  return Math.max(0, CHECKPOINT_MS - (now - startedAt));
+  return Math.max(0, checkpointMs - (now - startedAt));
 }
 
 export function stopTimer() {
@@ -34,5 +36,6 @@ export function clearState() {
   stopTimer();
   intent = "";
   checkpointRequested = true;
+  checkpointMs = DEFAULT_CHECKPOINT_MS;
   startedAt = 0;
 }

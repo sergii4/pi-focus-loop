@@ -6,12 +6,14 @@ import { clearState } from "./extensions/focus-loop/state.js";
 
 const focusLoop = focusLoopModule.default;
 
-function gateHarness() {
+function gateHarness(flag = "90") {
   const handlers = new Map();
   const sent = [];
   const widgets = [];
   const pi = {
+    getFlag: () => flag,
     on: (name, handler) => handlers.set(name, handler),
+    registerFlag: () => {},
     sendMessage: (message, options) => sent.push({ message, options }),
   };
   const ctx = {
@@ -30,14 +32,14 @@ function startEvent(prompt = "finish the fix") {
   };
 }
 
-test("checkpoint sends one steering request at five minutes and stops the timer", async (t) => {
+test("checkpoint sends one steering request at 90 seconds and stops the timer", async (t) => {
   t.mock.timers.enable({ apis: ["Date", "setInterval"], now: 0 });
   t.after(() => clearState());
   clearState();
   const { ctx, handlers, sent, widgets } = gateHarness();
 
   await handlers.get("before_agent_start")(startEvent(), ctx);
-  t.mock.timers.tick(299_000);
+  t.mock.timers.tick(89_000);
   assert.equal(sent.length, 0);
   t.mock.timers.tick(1_000);
 
@@ -53,6 +55,32 @@ test("checkpoint sends one steering request at five minutes and stops the timer"
   assert.equal(widgets.length, rendersAtCheckpoint);
 });
 
+test("checkpoint uses the configured time budget", async (t) => {
+  t.mock.timers.enable({ apis: ["Date", "setInterval"], now: 0 });
+  t.after(() => clearState());
+  clearState();
+  const { ctx, handlers, sent } = gateHarness("180");
+
+  await handlers.get("before_agent_start")(startEvent(), ctx);
+  t.mock.timers.tick(179_000);
+  assert.equal(sent.length, 0);
+  t.mock.timers.tick(1_000);
+  assert.equal(sent.length, 1);
+});
+
+test("invalid checkpoint configuration uses the 90-second default", async (t) => {
+  t.mock.timers.enable({ apis: ["Date", "setInterval"], now: 0 });
+  t.after(() => clearState());
+  clearState();
+  const { ctx, handlers, sent } = gateHarness("invalid");
+
+  await handlers.get("before_agent_start")(startEvent(), ctx);
+  t.mock.timers.tick(89_000);
+  assert.equal(sent.length, 0);
+  t.mock.timers.tick(1_000);
+  assert.equal(sent.length, 1);
+});
+
 test("a new run resets the checkpoint", async (t) => {
   t.mock.timers.enable({ apis: ["Date", "setInterval"], now: 0 });
   t.after(() => clearState());
@@ -61,11 +89,11 @@ test("a new run resets the checkpoint", async (t) => {
   const event = startEvent("same prompt");
 
   await handlers.get("before_agent_start")(event, ctx);
-  t.mock.timers.tick(300_000);
+  t.mock.timers.tick(90_000);
   assert.equal(sent.length, 1);
   await handlers.get("agent_settled")({}, ctx);
   await handlers.get("before_agent_start")(event, ctx);
-  t.mock.timers.tick(299_000);
+  t.mock.timers.tick(89_000);
   assert.equal(sent.length, 1);
   t.mock.timers.tick(1_000);
   assert.equal(sent.length, 2);
@@ -88,13 +116,21 @@ test("checkpoint leaves system prompt inputs unchanged", async (t) => {
 test("extension registers no duplicate steering or abort controls", () => {
   const handlers = new Map();
   const commands = [];
+  const flags = new Map();
   const pi = {
+    getFlag: () => "90",
     on: (name, handler) => handlers.set(name, handler),
     registerCommand: (name) => commands.push(name),
+    registerFlag: (name, options) => flags.set(name, options),
     sendMessage: () => {},
   };
 
   focusLoop(pi);
   assert.deepEqual(commands, []);
   assert.equal(handlers.has("input"), false);
+  assert.deepEqual(flags.get("focus-checkpoint-seconds"), {
+    type: "string",
+    default: "90",
+    description: "Seconds before the focus checkpoint (default: 90)",
+  });
 });

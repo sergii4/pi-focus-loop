@@ -9,7 +9,7 @@ Long waits drain attention. This extension shows the current intent and one chec
 ## What
 
 - Hold: the widget shows the current intent and time remaining.
-- Checkpoint: after 5 minutes, Pi asks the agent to stop after the current tool call and report the diff, test and lint results, remaining work, and risks.
+- Checkpoint: after 90 seconds by default, Pi asks the agent to stop after the current tool call and report the diff, test and lint results, remaining work, and risks.
 - Native controls: type normally to steer and use Escape to abort. The extension adds no commands or input shortcuts.
 
 The checkpoint is a soft request. It does not interrupt a running tool or force an abort.
@@ -28,13 +28,23 @@ Use a local checkout:
 pi install /path/to/pi-focus-loop
 ```
 
+## Configure
+
+Set a different budget in seconds:
+
+```bash
+pi --focus-checkpoint-seconds 180
+```
+
+Invalid or non-positive values use the 90-second default.
+
 ## Widget
 
 Before the checkpoint:
 
 ```text
 intent: <your prompt>
-checkpoint in 04:32
+checkpoint in 01:30
 ```
 
 After the checkpoint:
@@ -44,7 +54,7 @@ intent: <your prompt>
 checkpoint requested
 ```
 
-The timer stops after the request. A new agent run starts a fresh 5-minute budget.
+The timer stops after the request. A new agent run starts a fresh budget.
 
 ## Try the extension
 
