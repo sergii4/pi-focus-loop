@@ -25,19 +25,19 @@ function getGateMs(pi: ExtensionAPI): number {
 
 function getGateMessage(gate: number): string {
   if (gate < MAX_GATES) {
-    return `Focus checkpoint ${gate}/${MAX_GATES}. Compare the current work with the original intent.
-If the work has drifted, correct course now. Report:
-- changed files or diff stat
-- checks run and their results
-- the next smallest step
-Continue only with work that serves the original intent.`;
+    return `Focus checkpoint ${gate}/${MAX_GATES}. Compare current work with original intent: correct course now.
+Report with evidence:
+- changed files (diff stat or list)
+- checks executed with exact command and exit result
+- next smallest step that serves the original intent
+Do not claim progress without evidence. Continue only with work that serves the original intent.`;
   }
   return `Verification boundary: gate ${MAX_GATES}/${MAX_GATES}. Stop implementation after the current tool call.
-Do not start new work until the user reviews the result. Report:
-- diff stat
-- exact test and lint commands, with their exit results
+Do not start new work until user reviews. Report with exact evidence:
+- diff stat (git diff --stat)
+- exact test and lint commands with exit results
 - remaining work and risks
-If a check has not run, say so; do not claim verification.`;
+If a check did not run, state it explicitly; do not claim verification.`;
 }
 
 export function registerGate(pi: ExtensionAPI) {
@@ -69,6 +69,17 @@ export function registerGate(pi: ExtensionAPI) {
             if (gate === MAX_GATES) {
               stopTimer();
               ctx.ui.notify("Focus gate 4/4: verification required", "warning");
+              setTimer(
+                setInterval(() => {
+                  try {
+                    if (!intent || lastGate < MAX_GATES) return;
+                    ctx.ui.notify(
+                      "Focus gate 4/4: verification still required — review diff/tests",
+                      "warning",
+                    );
+                  } catch {}
+                }, 60_000),
+              );
             }
             pi.sendMessage(
               {
