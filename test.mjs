@@ -6,13 +6,14 @@ import { clearState } from "./extensions/focus-loop/state.js";
 
 const focusLoop = focusLoopModule.default;
 
-function gateHarness(flag = "90") {
+function gateHarness(flag = "90", execImpl) {
   const handlers = new Map();
   const sent = [];
   const widgets = [];
   const notifications = [];
   const pi = {
     getFlag: () => flag,
+    exec: execImpl ?? (async () => ({ stdout: "", code: 0 })),
     on: (name, handler) => handlers.set(name, handler),
     registerFlag: () => {},
     sendMessage: (message, options) => sent.push({ message, options }),
@@ -58,6 +59,7 @@ test("gates correct course and require verification at gate 4", async (t) => {
   assert.match(sent[2].message.content, /Focus checkpoint 3\/4/);
 
   t.mock.timers.tick(90_000);
+  for (let i = 0; i < 5; i++) await Promise.resolve();
   assert.equal(sent.length, 4);
   assert.match(sent[3].message.content, /Verification boundary/);
   assert.match(sent[3].message.content, /Stop implementation/);
@@ -65,6 +67,7 @@ test("gates correct course and require verification at gate 4", async (t) => {
   assert.match(sent[3].message.content, /exact test and lint commands/);
   assert.match(sent[3].message.content, /do not claim verification/);
   assert.deepEqual(sent[3].options, { deliverAs: "steer" });
+  assert.equal(sent[3].message.display, true);
   assert.deepEqual(notifications, [
     { message: "Focus gate 4/4: verification required", type: "warning" },
   ]);
@@ -73,6 +76,50 @@ test("gates correct course and require verification at gate 4", async (t) => {
   t.mock.timers.tick(300_000);
   assert.equal(sent.length, 4);
   assert.equal(widgets.length, rendersAtGate4);
+});
+
+test("gate 4 contains extension-collected evidence", async (t) => {
+  t.mock.timers.enable({ apis: ["Date", "setInterval"], now: 0 });
+  t.after(() => clearState());
+  clearState();
+  const execMock = async (_cmd, args) => {
+    if (args.includes("--stat")) return { stdout: " src/foo.ts | 10 ++", code: 0 };
+    if (args.includes("--short")) return { stdout: "?? new.ts", code: 0 };
+    return { stdout: "", code: 0 };
+  };
+  const { ctx, handlers, sent } = gateHarness("90", execMock);
+  await handlers.get("before_agent_start")(startEvent(), ctx);
+  for (let i = 0; i < 4; i++) t.mock.timers.tick(90_000);
+  for (let i = 0; i < 5; i++) await Promise.resolve();
+  assert.match(sent[3].message.content, /git diff --stat HEAD/);
+  assert.match(sent[3].message.content, /src\/foo\.ts/);
+  assert.match(sent[3].message.content, /git status --short/);
+  assert.match(sent[3].message.content, /new\.ts/);
+});
+
+test("reminders repeat after gate 4 until user review, not agent settlement", async (t) => {
+  t.mock.timers.enable({ apis: ["Date", "setInterval"], now: 0 });
+  t.after(() => clearState());
+  clearState();
+  const { ctx, handlers, notifications, sent } = gateHarness();
+  await handlers.get("before_agent_start")(startEvent(), ctx);
+  for (let i = 0; i < 4; i++) t.mock.timers.tick(90_000);
+  await Promise.resolve();
+  assert.equal(notifications.length, 1);
+  t.mock.timers.tick(60_000);
+  assert.equal(notifications.length, 2);
+  assert.match(notifications[1].message, /still required/);
+  // agent_settled should NOT clear pending verification
+  await handlers.get("agent_settled")({}, ctx);
+  assert.equal(notifications.length, 2);
+  t.mock.timers.tick(60_000);
+  assert.equal(notifications.length, 3);
+  // next user prompt clears pending
+  await handlers.get("before_agent_start")(startEvent("new intent"), ctx);
+  assert.equal(sent.length, 4); // no new gate yet
+  t.mock.timers.tick(60_000);
+  // no extra repeat from old pending
+  assert.equal(notifications.length, 3);
 });
 
 test("gates use the configured interval", async (t) => {
@@ -87,6 +134,7 @@ test("gates use the configured interval", async (t) => {
   t.mock.timers.tick(1_000);
   assert.equal(sent.length, 1);
   for (let gate = 2; gate <= 4; gate++) t.mock.timers.tick(180_000);
+  for (let i = 0; i < 5; i++) await Promise.resolve();
   assert.equal(sent.length, 4);
 });
 
@@ -112,8 +160,10 @@ test("a new run resets all gates", async (t) => {
 
   await handlers.get("before_agent_start")(event, ctx);
   for (let gate = 1; gate <= 4; gate++) t.mock.timers.tick(90_000);
+  for (let i = 0; i < 5; i++) await Promise.resolve();
   assert.equal(sent.length, 4);
   await handlers.get("agent_settled")({}, ctx);
+  // pending verification keeps widget, but new intent clears it
   await handlers.get("before_agent_start")(event, ctx);
   t.mock.timers.tick(89_000);
   assert.equal(sent.length, 4);
@@ -141,6 +191,7 @@ test("extension registers no duplicate steering or abort controls", () => {
   const flags = new Map();
   const pi = {
     getFlag: () => "90",
+    exec: async () => ({ stdout: "", code: 0 }),
     on: (name, handler) => handlers.set(name, handler),
     registerCommand: (name) => commands.push(name),
     registerFlag: (name, options) => flags.set(name, options),

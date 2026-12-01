@@ -11,10 +11,11 @@ Long waits and unchecked agent work drain attention. This extension keeps your i
 - Hold: the widget shows the current intent and time to the next gate.
 - Course correction: gates 1–3 ask the agent to compare its work with your original intent, correct drift, and report changed files, checks, and the next smallest step.
 - Verification: gate 4 asks the agent to stop implementation after the current tool call and report the diff stat, exact test and lint commands with exit results, remaining work, and risks.
-- Visible boundary: gate 4 also shows a warning to you, so an ignored agent request does not pass silently.
+- Visible boundary: gate 4 shows a warning to you and repeats every 60s until your next prompt. The timer stops but the warning persists.
+- Independent evidence: gate 4 includes extension-collected `git diff --stat HEAD` and `git status --short` (truncated, never blocks Pi).
 - Native controls: type normally to steer and use Escape to abort. The extension adds no commands or input shortcuts.
 
-The gates are soft steering requests. They do not interrupt a running tool or force an abort. You remain responsible for judging the verification evidence.
+The gates are soft steering requests. They do not interrupt a running tool or force an abort. Gate 4 remains `verification requested` in the widget and via warnings until your next user prompt — agent settlement alone does not clear it. You remain responsible for judging the evidence.
 
 ## Install
 
@@ -56,7 +57,7 @@ intent: <your prompt>
 gate 4/4: verification requested
 ```
 
-The timer stops after gate 4. A new agent run starts a fresh four-gate loop.
+The main timer stops at gate 4, then a 60s reminder repeats until your next prompt. Your next user prompt starts a fresh four-gate loop.
 
 ## Try the extension
 
