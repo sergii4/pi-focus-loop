@@ -4,22 +4,24 @@ Small extension for Pi. It protects your focus in the ask-wait-verify loop.
 
 ## Why
 
-Long waits drain attention. This extension shows the current intent and one checkpoint timer. You stay in context without a second set of agent controls.
+Long waits and unchecked agent work drain attention. This extension keeps your intent visible, corrects drift at regular gates, and requires verification evidence at the final gate.
 
 ## What
 
-- Hold: the widget shows the current intent and time remaining.
-- Checkpoint: after 90 seconds by default, Pi asks the agent to stop after the current tool call and report the diff, test and lint results, remaining work, and risks.
+- Hold: the widget shows the current intent and time to the next gate.
+- Course correction: gates 1–3 ask the agent to compare its work with your original intent, correct drift, and report changed files, checks, and the next smallest step.
+- Verification: gate 4 asks the agent to stop implementation after the current tool call and report the diff stat, exact test and lint commands with exit results, remaining work, and risks.
+- Visible boundary: gate 4 also shows a warning to you, so an ignored agent request does not pass silently.
 - Native controls: type normally to steer and use Escape to abort. The extension adds no commands or input shortcuts.
 
-The checkpoint is a soft request. It does not interrupt a running tool or force an abort.
+The gates are soft steering requests. They do not interrupt a running tool or force an abort. You remain responsible for judging the verification evidence.
 
 ## Install
 
 Use the git package:
 
 ```bash
-pi install git:github.com/sergii4/pi-focus-loop@v0.1.9
+pi install git:github.com/sergii4/pi-focus-loop@v0.2.0
 ```
 
 Use a local checkout:
@@ -30,7 +32,7 @@ pi install /path/to/pi-focus-loop
 
 ## Configure
 
-Set a different budget in seconds:
+The default interval is 90 seconds. Set a different interval in seconds:
 
 ```bash
 pi --focus-checkpoint-seconds 180
@@ -40,21 +42,21 @@ Invalid or non-positive values use the 90-second default.
 
 ## Widget
 
-Before the checkpoint:
+Before the first gate:
 
 ```text
 intent: <your prompt>
-checkpoint in 01:30
+gate 1/4 in 01:30
 ```
 
-After the checkpoint:
+After gate 4:
 
 ```text
 intent: <your prompt>
-checkpoint requested
+gate 4/4: verification requested
 ```
 
-The timer stops after the request. A new agent run starts a fresh budget.
+The timer stops after gate 4. A new agent run starts a fresh four-gate loop.
 
 ## Try the extension
 

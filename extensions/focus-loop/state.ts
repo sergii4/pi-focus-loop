@@ -1,25 +1,33 @@
-export const DEFAULT_CHECKPOINT_MS = 90_000;
+export const DEFAULT_GATE_MS = 90_000;
+export const MAX_GATES = 4;
 
 export let intent = "";
 export let startedAt = 0;
-export let checkpointRequested = false;
-export let checkpointMs = DEFAULT_CHECKPOINT_MS;
+export let lastGate = 0;
+export let gateMs = DEFAULT_GATE_MS;
 export let timer: ReturnType<typeof setInterval> | undefined;
 
-export function setIntent(prompt: string, budgetMs = DEFAULT_CHECKPOINT_MS) {
+export function setIntent(prompt: string, intervalMs = DEFAULT_GATE_MS) {
   const isNew = prompt !== intent;
   intent = prompt;
   startedAt = Date.now();
-  checkpointMs = budgetMs;
-  if (isNew) checkpointRequested = false;
+  gateMs = intervalMs;
+  if (isNew) lastGate = 0;
 }
 
-export function setCheckpointRequested(value: boolean) {
-  checkpointRequested = value;
+export function setLastGate(value: number) {
+  lastGate = value;
+}
+
+export function getGate(now = Date.now()): number {
+  const elapsed = Math.max(0, now - startedAt);
+  return Math.min(MAX_GATES, Math.floor(elapsed / gateMs));
 }
 
 export function getRemainingMs(now = Date.now()): number {
-  return Math.max(0, checkpointMs - (now - startedAt));
+  if (getGate(now) >= MAX_GATES) return 0;
+  const elapsed = Math.max(0, now - startedAt);
+  return gateMs - (elapsed % gateMs);
 }
 
 export function stopTimer() {
@@ -35,7 +43,7 @@ export function setTimer(value: ReturnType<typeof setInterval> | undefined) {
 export function clearState() {
   stopTimer();
   intent = "";
-  checkpointRequested = true;
-  checkpointMs = DEFAULT_CHECKPOINT_MS;
+  lastGate = 0;
+  gateMs = DEFAULT_GATE_MS;
   startedAt = 0;
 }

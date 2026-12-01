@@ -1,5 +1,11 @@
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { checkpointRequested, getRemainingMs, intent } from "./state.js";
+import {
+  getGate,
+  getRemainingMs,
+  intent,
+  lastGate,
+  MAX_GATES,
+} from "./state.js";
 
 const KEY = "focus-loop";
 
@@ -13,10 +19,11 @@ function formatRemaining(milliseconds: number): string {
 export function widget(now = Date.now()): string[] {
   if (!intent) return [];
   const line = intent.split("\n")[0].slice(0, 80) || "(no intent)";
-  const checkpointLine = checkpointRequested
-    ? "checkpoint requested"
-    : `checkpoint in ${formatRemaining(getRemainingMs(now))}`;
-  return [`intent: ${line}`, checkpointLine];
+  const gateLine =
+    lastGate >= MAX_GATES
+      ? `gate ${MAX_GATES}/${MAX_GATES}: verification requested`
+      : `gate ${getGate(now) + 1}/${MAX_GATES} in ${formatRemaining(getRemainingMs(now))}`;
+  return [`intent: ${line}`, gateLine];
 }
 
 export function render(ctx: ExtensionContext) {

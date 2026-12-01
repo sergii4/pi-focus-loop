@@ -3,40 +3,40 @@ import { test } from "node:test";
 import { clearWidget, widget } from "./extensions/focus-loop/hold.ts";
 import {
   clearState,
-  setCheckpointRequested,
   setIntent,
+  setLastGate,
 } from "./extensions/focus-loop/state.js";
 
-test("widget shows the default 90-second checkpoint", () => {
+test("widget shows the default 90-second gate cadence", () => {
   clearState();
   setIntent("finish the fix");
   const start = Date.now();
 
   assert.deepEqual(widget(start), [
     "intent: finish the fix",
-    "checkpoint in 01:30",
+    "gate 1/4 in 01:30",
   ]);
-  assert.equal(widget(start + 30_000)[1], "checkpoint in 01:00");
-  assert.equal(widget(start + 89_000)[1], "checkpoint in 00:01");
+  assert.equal(widget(start + 89_000)[1], "gate 1/4 in 00:01");
+  assert.equal(widget(start + 90_000)[1], "gate 2/4 in 01:30");
   clearState();
 });
 
-test("widget uses the configured checkpoint budget", () => {
+test("widget uses the configured gate interval", () => {
   clearState();
   setIntent("finish the fix", 180_000);
 
-  assert.equal(widget()[1], "checkpoint in 03:00");
+  assert.equal(widget()[1], "gate 1/4 in 03:00");
   clearState();
 });
 
-test("widget shows a terminal state after the checkpoint request", () => {
+test("widget shows the verification boundary after gate 4", () => {
   clearState();
   setIntent("finish the fix");
   const start = Date.now();
-  setCheckpointRequested(true);
+  setLastGate(4);
 
-  assert.equal(widget(start + 90_000)[1], "checkpoint requested");
-  assert.equal(widget(start + 180_000)[1], "checkpoint requested");
+  assert.equal(widget(start + 360_000)[1], "gate 4/4: verification requested");
+  assert.equal(widget(start + 720_000)[1], "gate 4/4: verification requested");
   clearState();
 });
 
