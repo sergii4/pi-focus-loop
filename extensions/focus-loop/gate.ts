@@ -1,3 +1,4 @@
+import { execSync } from "node:child_process";
 import type {
   ExtensionAPI,
   ExtensionContext,
@@ -23,6 +24,19 @@ function getGateMs(pi: ExtensionAPI): number {
     : DEFAULT_GATE_MS;
 }
 
+function collectEvidence(): string {
+  try {
+    const stat = execSync("git diff --stat HEAD 2>&1", {
+      timeout: 2000,
+      encoding: "utf8",
+    }).trim();
+    if (!stat) return "- git diff --stat: no changes";
+    return `- git diff --stat (extension-collected):\n${stat.slice(0, 2000)}`;
+  } catch {
+    return "- git diff --stat: unavailable";
+  }
+}
+
 function getGateMessage(gate: number): string {
   if (gate < MAX_GATES) {
     return `Focus checkpoint ${gate}/${MAX_GATES}. Compare current work with original intent: correct course now.
@@ -37,7 +51,7 @@ Do not start new work until user reviews. Report with exact evidence:
 - diff stat (git diff --stat)
 - exact test and lint commands with exit results
 - remaining work and risks
-If a check did not run, state it explicitly; do not claim verification.`;
+If a check did not run, state it explicitly; do not claim verification.\n\n${collectEvidence()}`;
 }
 
 export function registerGate(pi: ExtensionAPI) {
