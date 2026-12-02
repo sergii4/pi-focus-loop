@@ -1,6 +1,6 @@
 {
   "name": "@sergii4/pi-focus-loop",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Configurable course-correction gates and a verification boundary for Pi",
   "keywords": [
     "pi-package"
