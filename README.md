@@ -41,7 +41,7 @@ Non-goals: No hard block, no `npm test` auto-run (cost).
 Use the git package:
 
 ```bash
-pi install git:github.com/sergii4/pi-focus-loop@v0.2.2
+pi install git:github.com/sergii4/pi-focus-loop@v0.2.3
 ```
 
 Use a local checkout:
