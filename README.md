@@ -17,12 +17,29 @@ Long waits and unchecked agent work drain attention. This extension keeps your i
 
 The gates are soft steering requests. They do not interrupt a running tool or force an abort. Gate 4 remains `verification requested` in the widget and via warnings until your next user prompt — agent settlement alone does not clear it. You remain responsible for judging the evidence.
 
+## Spec
+
+Goal: keep intent visible, correct drift at gates 1-3, require evidence at gate 4.
+
+Properties:
+* P1 — Gate fires when `floor((now-t0)/gateMs) > lastGate`, at most once per gate, max 4.
+* P2 — `getGate` never exceeds 4, widget `max(1,getGate)/4` matches message `N/4`.
+* P3 — Gate 4 pending (`verification requested`) survives `agent_settled` + 60s repeat until next user `before_agent_start`.
+* P4 — Gate 4 message includes extension-collected `git diff --stat HEAD + status --short` via `pi.exec`, `display:true`, truncated with `… (truncated)`.
+
+Assumptions:
+* A1 — `Date.now` monotonic, `gateMs` finite >0 else default 90s.
+* A2 — `pi.exec git` may fail → evidence `unavailable`, gate still fires.
+* A3 — Agent may ignore steer; widget + repeat warning is escalation, not guarantee.
+
+Non-goals: No hard block, no `npm test` auto-run (cost).
+
 ## Install
 
 Use the git package:
 
 ```bash
-pi install git:github.com/sergii4/pi-focus-loop@v0.2.0
+pi install git:github.com/sergii4/pi-focus-loop@v0.2.1
 ```
 
 Use a local checkout:
