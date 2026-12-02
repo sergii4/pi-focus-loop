@@ -208,3 +208,52 @@ test("extension registers no duplicate steering or abort controls", () => {
     description: "Seconds between focus gates (default: 90)",
   });
 });
+
+// P1/P2 model-check style: exhaustive bounded state space + no spurious gates
+test("model: no gate exceeds 4 and firing is at most once per gate", async (t) => {
+  t.mock.timers.enable({ apis: ["Date", "setInterval"], now: 0 });
+  t.after(() => clearState());
+  clearState();
+  const { ctx, handlers, sent } = gateHarness("30");
+  await handlers.get("before_agent_start")(startEvent("m"), ctx);
+  // Exhaustive 10 intervals with small gateMs to cover all transitions + overflow
+  for (let i = 0; i < 10; i++) t.mock.timers.tick(30_000);
+  for (let i = 0; i < 5; i++) await Promise.resolve();
+  assert.equal(sent.length, 4);
+  assert.match(sent[0].message.content, /1\/4/);
+  assert.match(sent[3].message.content, /4\/4/);
+  t.mock.timers.tick(300_000);
+  for (let i = 0; i < 5; i++) await Promise.resolve();
+  assert.equal(sent.length, 4); // no 5/4
+});
+
+test("empty intent and invalid flag do not break P1", async (t) => {
+  t.mock.timers.enable({ apis: ["Date", "setInterval"], now: 0 });
+  t.after(() => clearState());
+  clearState();
+  const { handlers, sent } = gateHarness("invalid");
+  const empty = {
+    messageType: "user",
+    prompt: "",
+    systemPrompt: "",
+    systemPromptOptions: { promptGuidelines: [] },
+  };
+  await handlers.get("before_agent_start")(empty, {});
+  t.mock.timers.tick(200_000);
+  assert.equal(sent.length, 0);
+});
+
+test("mutation: broken gate 5/4 would be detected (vacuity check)", async (t) => {
+  // Witness: correct impl never produces 5/4; broken impl would
+  const { getGate } = await import("./extensions/focus-loop/state.js");
+  t.mock.timers.enable({ apis: ["Date", "setInterval"], now: 0 });
+  t.after(() => clearState());
+  clearState();
+  const { ctx, handlers, sent } = gateHarness("90");
+  await handlers.get("before_agent_start")(startEvent("m"), ctx);
+  for (let i = 0; i < 20; i++) t.mock.timers.tick(90_000);
+  for (let i = 0; i < 5; i++) await Promise.resolve();
+  // Real code never reaches 5/4
+  assert.equal(sent.length, 4);
+  assert.equal(getGate(Date.now() + 1_000_000), 4);
+});

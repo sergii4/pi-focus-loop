@@ -22,15 +22,17 @@ The gates are soft steering requests. They do not interrupt a running tool or fo
 Goal: keep intent visible, correct drift at gates 1-3, require evidence at gate 4.
 
 Properties:
-* P1 — Gate fires when `floor((now-t0)/gateMs) > lastGate`, at most once per gate, max 4.
-* P2 — `getGate` never exceeds 4, widget `max(1,getGate)/4` matches message `N/4`.
-* P3 — Gate 4 pending (`verification requested`) survives `agent_settled` + 60s repeat until next user `before_agent_start`.
-* P4 — Gate 4 message includes extension-collected `git diff --stat HEAD + status --short` via `pi.exec`, `display:true`, truncated with `… (truncated)`.
+
+- P1 — Gate fires when `floor((now-t0)/gateMs) > lastGate`, at most once per gate, max 4.
+- P2 — `getGate` never exceeds 4, widget `max(1,getGate)/4` matches message `N/4`.
+- P3 — Gate 4 pending (`verification requested`) survives `agent_settled` + 60s repeat until next user `before_agent_start`.
+- P4 — Gate 4 message includes extension-collected `git diff --stat HEAD + status --short` via `pi.exec`, `display:true`, truncated with `… (truncated)`.
 
 Assumptions:
-* A1 — `Date.now` monotonic, `gateMs` finite >0 else default 90s.
-* A2 — `pi.exec git` may fail → evidence `unavailable`, gate still fires.
-* A3 — Agent may ignore steer; widget + repeat warning is escalation, not guarantee.
+
+- A1 — `Date.now` monotonic, `gateMs` finite >0 else default 90s.
+- A2 — `pi.exec git` may fail → evidence `unavailable`, gate still fires.
+- A3 — Agent may ignore steer; widget + repeat warning is escalation, not guarantee.
 
 Non-goals: No hard block, no `npm test` auto-run (cost).
 
