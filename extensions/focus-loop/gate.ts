@@ -72,7 +72,7 @@ export function registerGate(pi: ExtensionAPI) {
     render(ctx);
     setTimer(
       setInterval(() => {
-        // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: 4 gates
+        // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: 4 gates + repeat limit
         void (async () => {
           try {
             if (!intent) return;
@@ -85,10 +85,15 @@ export function registerGate(pi: ExtensionAPI) {
                   "Focus gate 4/4: verification required",
                   "warning",
                 );
+                let repeats = 0;
                 setTimer(
                   setInterval(() => {
                     try {
                       if (!intent || lastGate < MAX_GATES) return;
+                      if (repeats++ >= 2) {
+                        stopTimer();
+                        return;
+                      }
                       ctx.ui.notify(
                         "Focus gate 4/4: verification still required — review diff/tests",
                         "warning",
