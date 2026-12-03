@@ -130,6 +130,7 @@ export function registerGate(pi: ExtensionAPI) {
   });
 
   pi.on("agent_settled", (_e, ctx) => clear(true, ctx));
+  pi.on("session_start", (_e, ctx) => clear(false, ctx));
   pi.on("session_shutdown", (_e, ctx) => clear(false, ctx));
   pi.on("session_before_switch", (_e, ctx) => clear(false, ctx));
   pi.on("session_before_fork", (_e, ctx) => clear(false, ctx));
