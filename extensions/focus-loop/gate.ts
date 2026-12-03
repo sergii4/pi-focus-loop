@@ -87,6 +87,7 @@ export function registerGate(pi: ExtensionAPI) {
                 );
                 let repeats = 0;
                 setTimer(
+                  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: repeat limit needed
                   setInterval(() => {
                     try {
                       if (!intent || lastGate < MAX_GATES) return;

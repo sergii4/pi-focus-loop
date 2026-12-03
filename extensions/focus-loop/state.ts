@@ -25,10 +25,15 @@ function sync() {
 }
 
 export function setIntent(prompt: string, intervalMs = DEFAULT_GATE_MS) {
+  const sameIntent = prompt === focus.intent;
+  // Reset cycle only for a new intent, or after the 4/4 boundary was reached.
+  // Same intent in-flight (per-run before_agent_start) keeps the running cycle.
+  if (!sameIntent || focus.last >= MAX_GATES) {
+    focus.t0 = Date.now();
+    focus.last = 0;
+  }
   focus.intent = prompt;
-  focus.t0 = Date.now();
   focus.gateMs = intervalMs;
-  focus.last = 0;
   sync();
 }
 
