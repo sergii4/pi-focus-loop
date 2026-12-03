@@ -17,7 +17,7 @@ export function widget(now = Date.now()): string[] {
     return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
   })();
   const gateLine =
-    lastGate >= MAX_GATES
+    getGate(now) >= MAX_GATES || lastGate >= MAX_GATES
       ? `gate ${MAX_GATES}/${MAX_GATES}: verification requested`
       : `gate ${Math.max(1, getGate(now))}/${MAX_GATES} in ${mmss}`;
   return [`intent: ${line}`, gateLine];
