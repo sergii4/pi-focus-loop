@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { registerGate } from "./extensions/focus-loop/gate.ts";
 import focusLoopModule from "./extensions/focus-loop/index.ts";
-import { clearState } from "./extensions/focus-loop/state.js";
+import { clearState, noteTool } from "./extensions/focus-loop/state.js";
 
 const focusLoop = focusLoopModule.default;
 
@@ -28,6 +28,10 @@ function gateHarness(flag = "90", execImpl) {
   return { ctx, handlers, notifications, sent, widgets };
 }
 
+function actTool(handlers) {
+  handlers.get("tool_execution_end")({}, {});
+}
+
 function startEvent(prompt = "finish the fix") {
   return {
     messageType: "user",
@@ -47,17 +51,21 @@ test("gates correct course and require verification at gate 4", async (t) => {
   t.mock.timers.tick(89_000);
   assert.equal(sent.length, 0);
 
+  actTool(handlers);
   t.mock.timers.tick(1_000);
   assert.equal(sent.length, 1);
   assert.match(sent[0].message.content, /Focus checkpoint 1\/4/);
   assert.match(sent[0].message.content, /original intent/);
   assert.match(sent[0].message.content, /correct course/);
 
+  actTool(handlers);
   t.mock.timers.tick(90_000);
+  actTool(handlers);
   t.mock.timers.tick(90_000);
   assert.equal(sent.length, 3);
   assert.match(sent[2].message.content, /Focus checkpoint 3\/4/);
 
+  actTool(handlers);
   t.mock.timers.tick(90_000);
   for (let i = 0; i < 5; i++) await Promise.resolve();
   assert.equal(sent.length, 4);
@@ -90,7 +98,10 @@ test("gate 4 contains extension-collected evidence", async (t) => {
   };
   const { ctx, handlers, sent } = gateHarness("90", execMock);
   await handlers.get("before_agent_start")(startEvent(), ctx);
-  for (let i = 0; i < 4; i++) t.mock.timers.tick(90_000);
+  for (let i = 0; i < 4; i++) {
+    actTool(handlers);
+    t.mock.timers.tick(90_000);
+  }
   for (let i = 0; i < 5; i++) await Promise.resolve();
   assert.match(sent[3].message.content, /git diff --stat HEAD/);
   assert.match(sent[3].message.content, /src\/foo\.ts/);
@@ -104,8 +115,11 @@ test("reminders repeat after gate 4 until user review, not agent settlement", as
   clearState();
   const { ctx, handlers, notifications, sent } = gateHarness();
   await handlers.get("before_agent_start")(startEvent(), ctx);
-  for (let i = 0; i < 4; i++) t.mock.timers.tick(90_000);
-  await Promise.resolve();
+  for (let i = 0; i < 4; i++) {
+    actTool(handlers);
+    t.mock.timers.tick(90_000);
+  }
+  for (let i = 0; i < 5; i++) await Promise.resolve();
   assert.equal(notifications.length, 1);
   t.mock.timers.tick(60_000);
   assert.equal(notifications.length, 2);
@@ -132,9 +146,13 @@ test("gates use the configured interval", async (t) => {
   await handlers.get("before_agent_start")(startEvent(), ctx);
   t.mock.timers.tick(179_000);
   assert.equal(sent.length, 0);
+  actTool(handlers);
   t.mock.timers.tick(1_000);
   assert.equal(sent.length, 1);
-  for (let gate = 2; gate <= 4; gate++) t.mock.timers.tick(180_000);
+  for (let gate = 2; gate <= 4; gate++) {
+    actTool(handlers);
+    t.mock.timers.tick(180_000);
+  }
   for (let i = 0; i < 5; i++) await Promise.resolve();
   assert.equal(sent.length, 4);
 });
@@ -148,6 +166,7 @@ test("invalid gate configuration uses the 90-second default", async (t) => {
   await handlers.get("before_agent_start")(startEvent(), ctx);
   t.mock.timers.tick(89_000);
   assert.equal(sent.length, 0);
+  actTool(handlers);
   t.mock.timers.tick(1_000);
   assert.equal(sent.length, 1);
 });
@@ -160,7 +179,10 @@ test("a new run resets all gates", async (t) => {
   const event = startEvent("same prompt");
 
   await handlers.get("before_agent_start")(event, ctx);
-  for (let gate = 1; gate <= 4; gate++) t.mock.timers.tick(90_000);
+  for (let gate = 1; gate <= 4; gate++) {
+    actTool(handlers);
+    t.mock.timers.tick(90_000);
+  }
   for (let i = 0; i < 5; i++) await Promise.resolve();
   assert.equal(sent.length, 4);
   await handlers.get("agent_settled")({}, ctx);
@@ -168,6 +190,7 @@ test("a new run resets all gates", async (t) => {
   await handlers.get("before_agent_start")(event, ctx);
   t.mock.timers.tick(89_000);
   assert.equal(sent.length, 4);
+  actTool(handlers);
   t.mock.timers.tick(1_000);
   assert.equal(sent.length, 5);
 });
@@ -217,7 +240,10 @@ test("model: no gate exceeds 4 and firing is at most once per gate", async (t) =
   const { ctx, handlers, sent } = gateHarness("30");
   await handlers.get("before_agent_start")(startEvent("m"), ctx);
   // Exhaustive 10 intervals with small gateMs to cover all transitions + overflow
-  for (let i = 0; i < 10; i++) t.mock.timers.tick(30_000);
+  for (let i = 0; i < 10; i++) {
+    noteTool();
+    t.mock.timers.tick(30_000);
+  }
   for (let i = 0; i < 5; i++) await Promise.resolve();
   assert.equal(sent.length, 4);
   assert.match(sent[0].message.content, /1\/4/);
@@ -251,9 +277,47 @@ test("mutation: broken gate 5/4 would be detected (vacuity check)", async (t) =>
   clearState();
   const { ctx, handlers, sent } = gateHarness("90");
   await handlers.get("before_agent_start")(startEvent("m"), ctx);
-  for (let i = 0; i < 20; i++) t.mock.timers.tick(90_000);
+  for (let i = 0; i < 20; i++) {
+    noteTool();
+    t.mock.timers.tick(90_000);
+  }
   for (let i = 0; i < 5; i++) await Promise.resolve();
   // Real code never reaches 5/4
   assert.equal(sent.length, 4);
   assert.equal(getGate(Date.now() + 1_000_000), 4);
+});
+
+test("idle agent is not nudged at gates 1-3; gate 4 still fires", async (t) => {
+  t.mock.timers.enable({ apis: ["Date", "setInterval"], now: 0 });
+  t.after(() => clearState());
+  clearState();
+  const { ctx, handlers, sent } = gateHarness();
+
+  await handlers.get("before_agent_start")(startEvent(), ctx);
+  // No tool activity at all — agent is idle/waiting.
+  for (let gate = 1; gate <= 4; gate++) t.mock.timers.tick(90_000);
+  for (let i = 0; i < 5; i++) await Promise.resolve();
+
+  // Gate 1-3 stay silent; only the 4/4 boundary sends.
+  assert.equal(sent.length, 1);
+  assert.match(sent[0].message.content, /Verification boundary/);
+});
+
+test("agent with tool activity receives gates 1-3 and 4", async (t) => {
+  t.mock.timers.enable({ apis: ["Date", "setInterval"], now: 0 });
+  t.after(() => clearState());
+  clearState();
+  const { ctx, handlers, sent } = gateHarness();
+
+  await handlers.get("before_agent_start")(startEvent(), ctx);
+  // Agent runs tool calls between gates — it is actively working.
+  for (let gate = 1; gate <= 4; gate++) {
+    handlers.get("tool_execution_end")({}, {});
+    t.mock.timers.tick(90_000);
+  }
+  for (let i = 0; i < 5; i++) await Promise.resolve();
+
+  assert.equal(sent.length, 4);
+  assert.match(sent[0].message.content, /Focus checkpoint 1\/4/);
+  assert.match(sent[3].message.content, /Verification boundary/);
 });

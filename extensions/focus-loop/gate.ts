@@ -10,10 +10,12 @@ import {
   intent,
   lastGate,
   MAX_GATES,
+  noteTool,
   setIntent,
   setLastGate,
   setTimer,
   stopTimer,
+  takeToolsSinceGate,
 } from "./state.js";
 
 function getGateMs(pi: ExtensionAPI): number {
@@ -78,8 +80,11 @@ export function registerGate(pi: ExtensionAPI) {
             if (!intent) return;
             const gate = getGate();
             if (gate > lastGate) {
+              const tools = takeToolsSinceGate();
               setLastGate(gate);
-              if (gate === MAX_GATES) {
+              if (gate < MAX_GATES && tools === 0) {
+                // Agent is idle — mark the gate passed silently, no steer.
+              } else if (gate === MAX_GATES) {
                 stopTimer();
                 ctx.ui.notify(
                   "Focus gate 4/4: verification required",
@@ -130,6 +135,7 @@ export function registerGate(pi: ExtensionAPI) {
     );
   });
 
+  pi.on("tool_execution_end", () => noteTool());
   pi.on("agent_settled", (_e, ctx) => clear(true, ctx));
   pi.on("session_start", (_e, ctx) => clear(false, ctx));
   pi.on("session_shutdown", (_e, ctx) => clear(false, ctx));
